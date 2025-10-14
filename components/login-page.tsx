@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -10,35 +9,26 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useTheme } from "@/lib/theme-provider"
 
+// Icons
 const MailIcon = () => (
   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-    />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
   </svg>
 )
 
 const LockIcon = () => (
   <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-    />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+      d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
   </svg>
 )
 
 const SunIcon = () => (
   <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
     <circle cx="12" cy="12" r="4" strokeWidth="2" />
-    <path
-      strokeWidth="2"
-      d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M17.66 6.34l1.41-1.41M4.93 19.07l1.41-1.41"
-    />
+    <path strokeWidth="2"
+      d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M17.66 6.34l1.41-1.41M4.93 19.07l1.41-1.41" />
   </svg>
 )
 
@@ -60,30 +50,30 @@ export function LoginPage() {
   const { theme, setTheme } = useTheme()
   const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark")
 
+  // 🔹 UPDATED handleSubmit — connects to MongoDB backend
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError("")
     setIsLoading(true)
 
     try {
-      // Simulate auth (replace with real API if available)
-      await new Promise((r) => setTimeout(r, 800))
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, role: selectedRole }),
+      })
 
-      // Store a simple session object for the demo auth context
-      const userData = {
-        name: email?.split("@")[0] || "User",
-        email,
-        role: selectedRole,
-      }
-      localStorage.setItem("od-user", JSON.stringify(userData))
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Login failed")
 
-      // Route by role
+      localStorage.setItem("od-user", JSON.stringify(data.user))
+
+      // Redirect based on role
       if (selectedRole === "student") router.push("/student")
       else if (selectedRole === "staff") router.push("/staff")
       else router.push("/hod")
-    } catch (err) {
-      setError("Sign in failed. Please try again.")
-      console.error("[v0] Sign in error:", err)
+    } catch (err: any) {
+      setError(err.message)
     } finally {
       setIsLoading(false)
     }
@@ -193,7 +183,9 @@ export function LoginPage() {
             </div>
 
             {error && (
-              <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive animate-fade-in">{error}</div>
+              <div className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive animate-fade-in">
+                {error}
+              </div>
             )}
 
             <Button type="submit" className="w-full transition-smooth hover:scale-[1.02]" disabled={isLoading}>
